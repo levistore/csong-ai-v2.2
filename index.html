@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Csong AI - AI Music Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        sylvan: {
+                            primary: '#10B981', // Aksen Emerald Hijau
+                            background: '#040209', // Hitam pekat ungu premium
+                            surface: '#0B0714',    // Kartu bento ungu gelap
+                            border: 'rgba(16, 185, 129, 0.15)', // Border emerald tipis
+                            violet: '#8B5CF6',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    borderRadius: {
+                        'sylvan-card': '20px',
+                        'sylvan-control': '9999px',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #040209;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(139, 92, 246, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: #F3F4F6;
+        }
+
+        /* Desain Glassmorphism Bento */
+        .glass-card {
+            background: rgba(11, 7, 20, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        /* Putaran Vinyl */
+        @keyframes rotate-vinyl {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-vinyl {
+            animation: rotate-vinyl 12s linear infinite;
+        }
+        .paused-vinyl {
+            animation-play-state: paused;
+        }
+
+        .glow-emerald {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Range Slider Pemutar */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 9999px;
+            height: 4px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10B981;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- Header Minimalis & Elegan -->
+    <header class="px-4 py-4 md:px-8 border-b border-white/5 bg-sylvan-background/60 backdrop-blur-md">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sylvan-violet to-sylvan-primary flex items-center justify-center">
+                    <i class="fa-solid fa-music text-white text-xs"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight text-white">Csong AI</span>
+                    <span class="inline-block ml-2 text-[9px] font-mono tracking-wider text-sylvan-primary font-bold uppercase bg-sylvan-primary/10 px-1.5 py-0.5 rounded">V2.2 Stable</span>
+                </div>
+            </div>
+
+            <!-- Credit Kreator -->
+            <div class="flex items-center gap-2 font-mono text-[10px] bg-sylvan-primary/10 rounded-full px-3 py-1.5 border border-sylvan-primary/20">
+                <span class="text-slate-300">Created by <span class="text-sylvan-accent font-bold">Levicodex</span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kontainer Utama Satu Halaman (Single Page) -->
+    <main class="flex-grow max-w-5xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center gap-5">
+        
+        <!-- Tajuk Utama -->
+        <div class="text-center max-w-xl mx-auto space-y-1 my-1">
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+                Buat Musik AI Instan
+            </h1>
+            <p class="text-slate-400 text-xs md:text-sm">
+                Ciptakan aransemen lagu berkualitas studio hanya dari ide teks Anda.
+            </p>
+        </div>
+
+        <!-- WORKSPACE BENTO (2 Kolom Sejajar) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            
+            <!-- Kolom Kiri: Prompt Studio (7/12) -->
+            <div class="lg:col-span-7 flex flex-col">
+                <div id="generator-card" class="glass-card p-5 md:p-6 flex flex-col relative h-full justify-between overflow-hidden">
+                    
+                    <!-- Loading Overlay Interaktif Premium (Tingkat Tinggi Tanpa Masalah Tabrakan Konten) -->
+                    <div id="loading-overlay" class="hidden absolute inset-0 bg-[#0B0714] rounded-[20px] flex flex-col items-center justify-center p-6 text-center z-30">
+                        <div class="relative w-24 h-24 flex items-center justify-center mb-6">
+                            <!-- Outer Spinning Ring -->
+                            <div class="absolute inset-0 rounded-full border-2 border-dashed border-sylvan-primary/30 animate-spin" style="animation-duration: 8s;"></div>
+                            <!-- Inner Reverse Spinning Ring -->
+                            <div class="absolute inset-2 rounded-full border border-dashed border-sylvan-violet/40 animate-spin" style="animation-duration: 4s; animation-direction: reverse;"></div>
+                            
+                            <div class="w-14 h-14 rounded-full bg-black flex items-center justify-center border border-sylvan-accent glow-emerald">
+                                <i class="fa-solid fa-microphone-lines text-xl text-sylvan-accent animate-pulse"></i>
+                            </div>
+                        </div>
+
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono" id="loading-step-text">Menghubungi Server AI...</h3>
+                        <p class="text-slate-400 text-xs mt-1 max-w-xs mb-6">Kecerdasan buatan sedang memproses ide lirik dan instrumen melodi terbaik.</p>
+                        
+                        <div class="w-full max-w-xs space-y-2">
+                            <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                                <div id="loading-progress-bar" class="h-full bg-gradient-to-r from-sylvan-primary to-sylvan-violet w-1/5 transition-all duration-300"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                                <span>Status Pemrosesan</span>
+                                <span id="loading-progress-percentage">20%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kontainer Pembungkus Formulir Utama (Disembunyikan penuh saat loading untuk mencegah bleeding teks) -->
+                    <div id="generator-form-content" class="flex flex-col h-full justify-between gap-4 w-full transition-all duration-300">
+                        <div class="flex items-center justify-between border-b border-white/5 pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-sylvan-primary animate-pulse"></span>
+                                <h2 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Tulis Deskripsi Musik</h2>
+                            </div>
+                        </div>
+
+                        <!-- Input Utama -->
+                        <div class="space-y-2 flex-grow flex flex-col justify-center my-2">
+                            <textarea id="prompt-input" rows="6" 
+                                class="w-full flex-grow bg-black/40 border border-white/5 rounded-xl p-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sylvan-primary transition-all resize-none font-sans"
+                                placeholder="Contoh: Lagu rap sedih tempo cepat tentang perjuangan hidup dan bangkit dari kegagalan..."></textarea>
+                        </div>
+
+                        <!-- Alert Validasi -->
+                        <div id="validation-alert" class="hidden flex items-center gap-2 p-2.5 bg-red-950/30 border border-red-500/30 text-red-300 rounded-xl text-xs">
+                            <i class="fa-solid fa-triangle-exclamation text-red-400"></i>
+                            <span id="validation-text">Tuliskan deskripsi lagu terlebih dahulu.</span>
+                        </div>
+
+                        <!-- Tombol Generate Musik -->
+                        <button id="generate-btn" onclick="generateMusic()" 
+                            class="w-full py-4 bg-gradient-to-r from-sylvan-primary via-sylvan-accent to-sylvan-violet text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Mulai Membuat Musik</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Player & Lirik (5/12) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Pemutar Musik Premium (Bebas Hambatan CORS) -->
+                <div class="glass-card p-5 flex flex-col items-center text-center relative overflow-hidden">
+                    
+                    <!-- Cover Bulat Minimalis -->
+                    <div class="relative w-28 h-28 mb-3">
+                        <div id="vinyl-disc" class="absolute inset-0 rounded-full bg-slate-950 border-2 border-slate-800 shadow-xl flex items-center justify-center animate-vinyl paused-vinyl overflow-hidden">
+                            <div class="absolute inset-1 rounded-full border border-white/5"></div>
+                            <div class="absolute inset-3 rounded-full border border-white/10"></div>
+                            <!-- Cover Mini -->
+                            <img id="player-cover" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=300&auto=format&fit=crop" 
+                                 class="absolute inset-7 w-14 h-14 rounded-full object-cover border border-slate-900 z-10" 
+                                 alt="Cover Album"
+                                 onerror="this.src='https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=300&auto=format&fit=crop'">
+                        </div>
+                    </div>
+
+                    <!-- Informasi Musik -->
+                    <div class="w-full mb-2">
+                        <h3 id="player-title" class="text-sm font-bold text-white truncate max-w-full px-2">Csong AI Studio</h3>
+                        <p id="player-genre" class="text-[9px] text-sylvan-primary font-mono tracking-wider uppercase mt-0.5">Pemutar Musik Siap</p>
+                    </div>
+
+                    <!-- Mini Audio Visualizer -->
+                    <div class="w-full mb-3 bg-black/20 rounded-lg p-1.5 border border-white/5">
+                        <canvas id="visualizer-canvas" class="w-full h-8 rounded"></canvas>
+                    </div>
+
+                    <!-- Progress Bar & Penunjuk Durasi Presisi -->
+                    <div class="w-full space-y-1 mb-3">
+                        <input id="audio-progress" type="range" min="0" max="100" value="0" class="w-full cursor-pointer accent-sylvan-primary" oninput="seekAudio(this.value)">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                            <span id="current-time">0:00</span>
+                            <span id="duration-time">0:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol & Navigasi Pemutar -->
+                    <div class="flex items-center justify-between w-full border-t border-white/5 pt-2.5">
+                        
+                        <!-- Kontrol Volume -->
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleMute()" class="text-slate-400 hover:text-white transition-all text-xs">
+                                <i id="volume-icon" class="fa-solid fa-volume-high"></i>
+                            </button>
+                            <input id="volume-slider" type="range" min="0" max="1" step="0.1" value="1" class="w-14 accent-sylvan-primary" oninput="setVolume(this.value)">
+                        </div>
+
+                        <!-- Tombol Play / Pause Utama -->
+                        <button id="play-pause-btn" onclick="togglePlay()" class="w-10 h-10 rounded-full bg-gradient-to-tr from-sylvan-primary to-sylvan-accent text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-all glow-emerald disabled:opacity-40" disabled>
+                            <i id="play-icon" class="fa-solid fa-play text-xs ml-0.5"></i>
+                        </button>
+
+                        <!-- Tombol Download Musik -->
+                        <button id="download-btn" onclick="downloadSong()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 transition-all flex items-center justify-center disabled:opacity-40" disabled title="Unduh MP3">
+                            <i class="fa-solid fa-download text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Tag Audio Murni (CORS Bypass: Tanpa Atribut Crossorigin agar Lancar Dimuat) -->
+                    <audio id="native-audio" preload="auto"></audio>
+                </div>
+
+                <!-- Card Panel Lirik Otomatis -->
+                <div class="glass-card p-5 flex flex-col gap-2.5 relative overflow-hidden flex-grow min-h-[140px] justify-between">
+                    <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-quote-left text-[10px] text-sylvan-violet"></i>
+                            <h3 class="font-bold text-xs text-white uppercase tracking-wider font-mono">Lirik Lagu</h3>
+                        </div>
+                        <button id="copy-lyrics-btn" onclick="copyLyrics()" class="text-[10px] font-mono text-sylvan-primary hover:text-white transition-all flex items-center gap-1 disabled:opacity-40" disabled>
+                            <i class="fa-regular fa-copy"></i> Salin
+                        </button>
+                    </div>
+                    
+                    <!-- Box Lirik Scrollable -->
+                    <div id="lyrics-container" class="text-xs text-slate-300 leading-relaxed text-center overflow-y-auto max-h-[110px] py-1 select-text">
+                        <p class="text-slate-500 italic">Lirik otomatis akan tersaji di sini sesaat setelah pemrosesan melodi selesai.</p>
+                    </div>
+
+                    <!-- Reset Generator -->
+                    <div id="another-song-container" class="hidden border-t border-white/5 pt-2">
+                        <button onclick="resetGenerator()" class="w-full py-1.5 bg-white/5 hover:bg-white/10 text-white text-[9px] uppercase tracking-wider font-mono rounded-lg transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> Buat Melodi Lain
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Toast Notification System -->
+    <div id="toast-notification" class="fixed bottom-4 right-4 z-50 glass-card p-3 border-sylvan-primary max-w-xs flex items-center gap-2.5 translate-y-24 opacity-0 transition-all duration-300">
+        <div class="w-5 h-5 rounded-full bg-sylvan-primary/20 flex items-center justify-center text-sylvan-primary text-[10px]">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <div>
+            <p id="toast-title" class="font-bold text-xs text-white">Sukses</p>
+            <p id="toast-desc" class="text-[10px] text-slate-400">Pesan aksi berhasil.</p>
+        </div>
+    </div>
+
+    <!-- Footer Credit Spesifik -->
+    <footer class="py-5 bg-sylvan-background border-t border-white/5 px-4 text-center text-slate-600 text-[10px] font-mono mt-4">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p>© 2026 Csong AI. Semua Hak Dilindungi.</p>
+            <p class="text-slate-500">Meticulously Crafted by <span class="text-sylvan-accent">Levicodex</span></p>
+            <div class="flex items-center gap-3">
+                <a href="#" class="hover:text-sylvan-primary transition-colors">Syarat Layanan</a>
+                <a href="#" class="hover:text-sylvan-primary transition-colors">Sylvan Docs</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE LOGIC & ENGINE -->
+    <script>
+        // Data demo jika API offline atau bermasalah
+        const demoSongs = [
+            {
+                title: "Jalan Pulang (Cyberpunk Rap)",
+                genre: "Rap / Synthwave Beats",
+                lyrics: "[Verse 1]\nLampu neon menyala redup di ujung jalanan kota\nKaki melangkah menembus dingin tanpa ada jeda\nMereka bilang mimpiku hancur tak ada harapan lagi\nTapi di dalam dada ini api masih berkobar tinggi\n\n[Chorus]\nAku berlari mengejar bayang perjuangan\nTak peduli seberapa keras benturan rintangan\nIni tentang jalan pulang dan kemenangan\nKu ukir sejarah baru dalam setiap rintangan!\n\n[Verse 2]\nKeringat menetes menyatu dengan air hujan malam\nFokus menatap masa depan buang segala yang kelam\nCsong AI meracik nada, ritme berdetak kencang!",
+                audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+                image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=300&auto=format&fit=crop",
+            },
+            {
+                title: "Gitar Sendu Senja Hari",
+                genre: "Acoustic / Lo-Fi Indie",
+                lyrics: "[Verse 1]\nAngin sore meniup helai rambutmu perlahan\nKita duduk terdiam menatap senja di ufuk barat\nTangan menggenggam segelas kopi hangat yang mulai mendingin\n\n[Chorus]\nBiarkan lagu ini mengalun membawa rindu kita\nDi sela petikan gitar yang bernada lirih\nJangan lepaskan genggaman tanganmu dulu\nSebab esok hari kita mungkin sudah saling merindu...",
+                audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+                image: "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?q=80&w=300&auto=format&fit=crop",
+            }
+        ];
+
+        // State Utama
+        let currentAudioState = {
+            isPlaying: false,
+            audioUrl: '',
+            lyrics: '',
+            title: '',
+            genre: '',
+            coverImage: ''
+        };
+
+        // DOM elements
+        const promptInput = document.getElementById('prompt-input');
+        const validationAlert = document.getElementById('validation-alert');
+        const validationText = document.getElementById('validation-text');
+        const generateBtn = document.getElementById('generate-btn');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const generatorFormContent = document.getElementById('generator-form-content');
+        const loadingStepText = document.getElementById('loading-step-text');
+        const loadingProgressPercentage = document.getElementById('loading-progress-percentage');
+        const loadingProgressBar = document.getElementById('loading-progress-bar');
+
+        const nativeAudio = document.getElementById('native-audio');
+        const playerTitle = document.getElementById('player-title');
+        const playerGenre = document.getElementById('player-genre');
+        const playerCover = document.getElementById('player-cover');
+        const vinylDisc = document.getElementById('vinyl-disc');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const audioProgress = document.getElementById('audio-progress');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationTimeEl = document.getElementById('duration-time');
+        const downloadBtn = document.getElementById('download-btn');
+        const copyLyricsBtn = document.getElementById('copy-lyrics-btn');
+        const lyricsContainer = document.getElementById('lyrics-container');
+        const anotherSongContainer = document.getElementById('another-song-container');
+        const volumeSlider = document.getElementById('volume-slider');
+        const volumeIcon = document.getElementById('volume-icon');
+
+        // Setup Visualizer Canvas
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+        let visualizerAnimationId = null;
+
+        function setupCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        // Simulative visualizer drawing loop
+        function drawVisualizer() {
+            const rect = canvas.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+            
+            ctx.clearRect(0, 0, width, height);
+
+            const barWidth = 3;
+            const barGap = 2;
+            const barCount = Math.floor(width / (barWidth + barGap));
+            
+            const time = Date.now() * 0.005;
+
+            for (let i = 0; i < barCount; i++) {
+                let amplitude = 2;
+                if (currentAudioState.isPlaying) {
+                    amplitude = Math.sin(i * 0.25 + time) * 7 + 
+                                Math.cos(i * 0.15 - time * 0.4) * 4 + 6;
+                    amplitude = Math.max(1.5, amplitude);
+                } else {
+                    amplitude = Math.sin(i * 0.1 + time * 0.1) * 1 + 1.2;
+                }
+
+                const x = i * (barWidth + barGap);
+                const y = height - amplitude;
+
+                const gradient = ctx.createLinearGradient(0, height, 0, y);
+                gradient.addColorStop(0, '#10B981'); // Emerald
+                gradient.addColorStop(1, '#8B5CF6'); // Violet
+
+                ctx.fillStyle = gradient;
+                
+                ctx.beginPath();
+                ctx.roundRect(x, y, barWidth, amplitude, 1);
+                ctx.fill();
+            }
+
+            visualizerAnimationId = requestAnimationFrame(drawVisualizer);
+        }
+
+        // EVENT LISTENERS UNTUK AUDIO (DITULIS SECARA KUAT DI JS)
+        function initAudioListeners() {
+            nativeAudio.addEventListener('loadedmetadata', onAudioMetadataLoaded);
+            nativeAudio.addEventListener('durationchange', onAudioMetadataLoaded);
+            nativeAudio.addEventListener('timeupdate', onAudioTimeUpdate);
+            nativeAudio.addEventListener('ended', onAudioEnded);
+            nativeAudio.addEventListener('error', onAudioError);
+            
+            // Listener progress untuk memastikan browser seluler terus memuat durasi saat buffer berjalan
+            nativeAudio.addEventListener('progress', () => {
+                if (nativeAudio.duration && (durationTimeEl.textContent === "0:00" || durationTimeEl.textContent === "Loading...")) {
+                    durationTimeEl.textContent = formatTime(nativeAudio.duration);
+                }
+            });
+
+            // Poller waktu interval konstan (250ms) demi menangani isu Chrome Android / iOS Safari
+            setInterval(() => {
+                if (nativeAudio && !nativeAudio.paused && nativeAudio.duration) {
+                    if (durationTimeEl.textContent === "Loading..." || durationTimeEl.textContent === "0:00") {
+                        durationTimeEl.textContent = formatTime(nativeAudio.duration);
+                    }
+                    onAudioTimeUpdate();
+                }
+            }, 250);
+        }
+
+        window.onload = function() {
+            setupCanvas();
+            drawVisualizer();
+            initAudioListeners();
+            window.addEventListener('resize', setupCanvas);
+        };
+
+        // Reset Generator State
+        function resetGenerator() {
+            promptInput.value = '';
+            promptInput.focus();
+        }
+
+        // Tampilkan Notifikasi Toast Sederhana
+        function showToast(title, desc) {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-desc').textContent = desc;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3500);
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        // Fetch with Retry algorithm (Exponential backoff)
+        async function fetchWithRetry(url, options = {}, retries = 5, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                return await response.json();
+            } catch (error) {
+                if (retries > 0) {
+                    await sleep(delay);
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        // PROSES UTAMA GENERATOR LAGU
+        async function generateMusic() {
+            const promptValue = promptInput.value.trim();
+
+            if (!promptValue) {
+                validationText.textContent = "Tuliskan deskripsi musik Anda terlebih dahulu.";
+                validationAlert.classList.remove('hidden');
+                promptInput.focus();
+                return;
+            }
+
+            validationAlert.classList.add('hidden');
+            generateBtn.disabled = true;
+
+            // Sembunyikan form penuh agar tidak bocor dan tumpang tindih secara visual
+            generatorFormContent.classList.add('opacity-0', 'pointer-events-none');
+            loadingOverlay.classList.remove('hidden');
+
+            const loadingSteps = [
+                { percent: '25%', text: 'Menghubungi Server Csong AI...', duration: 900 },
+                { percent: '55%', text: 'Merangkai harmonisasi instrumen...', duration: 1100 },
+                { percent: '80%', text: 'Menulis aransemen lirik...', duration: 900 },
+                { percent: '95%', text: 'Enkapsulasi file audio MP3...', duration: 600 }
+            ];
+
+            let apiErrorOccurred = false;
+            let apiData = null;
+
+            const apiUrl = `https://api-xemoz-official.my.id/api/ai/ai-musik.php?prompt=${encodeURIComponent(promptValue)}`;
+
+            const apiPromise = fetchWithRetry(apiUrl)
+                .then(data => { apiData = data; })
+                .catch(err => {
+                    console.warn("API Gagal, beralih ke Mode Simulasi Kreatif Levicodex:", err);
+                    apiErrorOccurred = true;
+                });
+
+            // Jalankan kemajuan animasi loading langkah demi langkah
+            for (const step of loadingSteps) {
+                loadingStepText.textContent = step.text;
+                loadingProgressPercentage.textContent = step.percent;
+                loadingProgressBar.style.width = step.percent;
+                await sleep(step.duration);
+            }
+
+            await apiPromise;
+
+            // Tampilkan kembali formulir masukan utama setelah proses usai
+            loadingOverlay.classList.add('hidden');
+            generatorFormContent.classList.remove('opacity-0', 'pointer-events-none');
+            generateBtn.disabled = false;
+
+            if (apiErrorOccurred || !apiData) {
+                // FALLBACK MODE: Gunakan trek demo berkualitas tinggi (Bebas dari Masalah CORS)
+                const randomIndex = Math.floor(Math.random() * demoSongs.length);
+                const fallbackDemo = demoSongs[randomIndex];
+
+                const promptExcerpt = promptValue.split(" ").slice(0, 3).join(" ");
+                const finalTitle = promptExcerpt ? `Kreasi: "${promptExcerpt}"` : fallbackDemo.title;
+
+                currentAudioState = {
+                    isPlaying: false,
+                    audioUrl: fallbackDemo.audioUrl,
+                    lyrics: fallbackDemo.lyrics,
+                    title: finalTitle,
+                    genre: fallbackDemo.genre,
+                    coverImage: fallbackDemo.image
+                };
+
+                showToast("Mode Demo Aktif", "Gagal menghubungi server utama, memutar contoh aransemen berkualitas tinggi.");
+            } else {
+                // Ekstraksi respons data API secara andal
+                const mainResult = apiData.result || apiData.data || apiData;
+                
+                let extractedAudio = null;
+                let extractedLyrics = "Lirik diproses dinamis oleh Csong AI...";
+                let extractedTitle = `AI Karya - ${promptValue.split(" ").slice(0, 2).join(" ")}`;
+                let extractedGenre = "Indie Pop AI Fusion";
+                let extractedCover = "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=300&auto=format&fit=crop";
+
+                if (typeof mainResult === 'string') {
+                    extractedAudio = mainResult;
+                } else if (mainResult) {
+                    extractedAudio = mainResult.audio || mainResult.audio_url || mainResult.url || mainResult.link || mainResult.audioUrl || null;
+                    extractedLyrics = mainResult.lyric || mainResult.lyrics || mainResult.text || extractedLyrics;
+                    extractedTitle = mainResult.title || mainResult.name || extractedTitle;
+                    extractedGenre = mainResult.genre || mainResult.tags || mainResult.style || extractedGenre;
+                    extractedCover = mainResult.image || mainResult.thumbnail || mainResult.cover || extractedCover;
+                }
+
+                // Proteksi jika url audio kosong
+                if (!extractedAudio) {
+                    const fallbackDemo = demoSongs[0];
+                    extractedAudio = fallbackDemo.audioUrl;
+                    extractedLyrics = fallbackDemo.lyrics;
+                }
+
+                // SOLUSI KRUSIAL: Konversi link HTTP ke HTTPS agar tidak terkena Mixed Content block di browser modern!
+                if (extractedAudio && extractedAudio.startsWith('http://')) {
+                    extractedAudio = extractedAudio.replace('http://', 'https://');
+                }
+
+                currentAudioState = {
+                    isPlaying: false,
+                    audioUrl: extractedAudio,
+                    lyrics: extractedLyrics,
+                    title: extractedTitle,
+                    genre: extractedGenre,
+                    coverImage: extractedCover
+                };
+
+                showToast("Musik Berhasil Dibuat!", "Audio & lirik siap dimainkan.");
+            }
+
+            loadSongIntoPlayer();
+        }
+
+        // LOAD AUDIO KE DALAM ENGINE PLAYER
+        function loadSongIntoPlayer() {
+            // Bersihkan player lama
+            nativeAudio.pause();
+            
+            // Set sumber audio baru (Tanpa CORS anonymous agar tidak terblokir)
+            nativeAudio.src = currentAudioState.audioUrl;
+            nativeAudio.load();
+
+            // Set UI details
+            playerTitle.textContent = currentAudioState.title;
+            playerGenre.textContent = currentAudioState.genre;
+            playerCover.src = currentAudioState.coverImage;
+
+            // Render Lirik yang Indah
+            const lines = currentAudioState.lyrics.split('\n');
+            lyricsContainer.innerHTML = '';
+            lines.forEach(line => {
+                const p = document.createElement('p');
+                p.className = line.startsWith('[') ? 'text-sylvan-primary font-mono text-[10px] mt-2.5 uppercase tracking-widest' : 'text-slate-300 py-0.5';
+                p.textContent = line;
+                lyricsContainer.appendChild(p);
+            });
+
+            // Reset durasi sementara sampai musik siap dibaca oleh browser
+            currentTimeEl.textContent = "0:00";
+            durationTimeEl.textContent = "Loading...";
+
+            // Aktifkan Kontrol Player
+            playPauseBtn.disabled = false;
+            downloadBtn.disabled = false;
+            copyLyricsBtn.disabled = false;
+            anotherSongContainer.classList.remove('hidden');
+
+            // Autoplay musik baru secara halus
+            togglePlay();
+        }
+
+        // PLAY & PAUSE CONTROLLERS
+        function togglePlay() {
+            if (!nativeAudio.src) return;
+
+            if (currentAudioState.isPlaying) {
+                nativeAudio.pause();
+                currentAudioState.isPlaying = false;
+                playIcon.className = "fa-solid fa-play text-xs ml-0.5";
+                vinylDisc.classList.add('paused-vinyl');
+            } else {
+                nativeAudio.play().then(() => {
+                    currentAudioState.isPlaying = true;
+                    playIcon.className = "fa-solid fa-pause text-xs";
+                    vinylDisc.classList.remove('paused-vinyl');
+                    
+                    // Jaminan pembaruan durasi instan saat play dimulai
+                    if (nativeAudio.duration) {
+                        durationTimeEl.textContent = formatTime(nativeAudio.duration);
+                    }
+                }).catch(err => {
+                    console.warn("Gagal memutar otomatis karena kebijakan interaksi user:", err);
+                    // Biarkan ikon play tetap siap untuk ditekan manual jika autoplay dicegah browser
+                    currentAudioState.isPlaying = false;
+                    playIcon.className = "fa-solid fa-play text-xs ml-0.5";
+                    vinylDisc.classList.add('paused-vinyl');
+                });
+            }
+        }
+
+        // PROSES METADATA DURASI
+        function onAudioMetadataLoaded() {
+            if (nativeAudio.duration) {
+                durationTimeEl.textContent = formatTime(nativeAudio.duration);
+            }
+        }
+
+        // PROSES TIME UPDATE RUNTIME
+        function onAudioTimeUpdate() {
+            if (!nativeAudio.duration) return;
+            const percentage = (nativeAudio.currentTime / nativeAudio.duration) * 100;
+            audioProgress.value = percentage;
+            currentTimeEl.textContent = formatTime(nativeAudio.currentTime);
+            
+            // Pengaman ganda untuk durasi yang sempat kosong
+            if (durationTimeEl.textContent === "Loading..." || durationTimeEl.textContent === "0:00" || durationTimeEl.textContent === "") {
+                durationTimeEl.textContent = formatTime(nativeAudio.duration);
+            }
+        }
+
+        // AUDIO ERROR HANDLER
+        function onAudioError() {
+            console.error("Gagal memuat berkas audio:", nativeAudio.error);
+            showToast("Masalah Audio", "Gagal memutar streaming eksternal secara langsung. Menggunakan trek demo aman...");
+            
+            // Auto fallback ke file demo agar player tidak macet
+            const fallbackSong = demoSongs[0];
+            currentAudioState.audioUrl = fallbackSong.audioUrl;
+            nativeAudio.src = fallbackSong.audioUrl;
+            nativeAudio.load();
+            nativeAudio.play().catch(e => console.log(e));
+        }
+
+        function seekAudio(value) {
+            if (!nativeAudio.duration) return;
+            const targetTime = (value / 100) * nativeAudio.duration;
+            nativeAudio.currentTime = targetTime;
+        }
+
+        function onAudioEnded() {
+            currentAudioState.isPlaying = false;
+            playIcon.className = "fa-solid fa-play text-xs ml-0.5";
+            vinylDisc.classList.add('paused-vinyl');
+            audioProgress.value = 0;
+            currentTimeEl.textContent = "0:00";
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds) || seconds === Infinity || seconds === 0) return "0:00";
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = Math.floor(seconds % 60);
+            return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
+        }
+
+        // VOLUME HANDLERS
+        function setVolume(value) {
+            nativeAudio.volume = value;
+            if (value == 0) {
+                volumeIcon.className = "fa-solid fa-volume-xmark";
+            } else if (value < 0.5) {
+                volumeIcon.className = "fa-solid fa-volume-low";
+            } else {
+                volumeIcon.className = "fa-solid fa-volume-high";
+            }
+        }
+
+        function toggleMute() {
+            if (nativeAudio.muted) {
+                nativeAudio.muted = false;
+                setVolume(volumeSlider.value);
+            } else {
+                nativeAudio.muted = true;
+                volumeIcon.className = "fa-solid fa-volume-xmark";
+            }
+        }
+
+        // COPY LIRIK
+        function copyLyrics() {
+            if (!currentAudioState.lyrics) return;
+            
+            const dummyTextArea = document.createElement("textarea");
+            dummyTextArea.value = currentAudioState.lyrics;
+            document.body.appendChild(dummyTextArea);
+            dummyTextArea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast("Berhasil Disalin", "Teks lirik lagu disalin ke clipboard Anda.");
+            } catch (err) {
+                showToast("Gagal", "Gagal menyalin lirik otomatis.");
+            }
+            document.body.removeChild(dummyTextArea);
+        }
+
+        // DOWNLOAD MP3 ACTION
+        function downloadSong() {
+            if (!currentAudioState.audioUrl) return;
+            const downloadUrl = currentAudioState.audioUrl;
+            showToast("Mengunduh MP3", "Membuka halaman pemutar lagu di tab baru untuk mengunduh musik.");
+            
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.setAttribute('download', `${currentAudioState.title}.mp3`);
+            link.target = "_blank";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
